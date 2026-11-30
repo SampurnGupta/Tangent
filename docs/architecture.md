@@ -117,3 +117,13 @@ Tangent automates market data ingestion via a scheduled GitHub Actions workflow:
 | **Telemetry Engine** | Scoped Redis Sorted Sets (`ZADD`) | Prometheus/Grafana requires dedicated daemons and persistent disk volumes. Redis sorted sets provide sub-millisecond p50/p95 calculations with zero additional operational overhead. |
 | **Frontend Styling** | Vanilla CSS + Tokenized Design System | Avoids Tailwind utility soup, ensuring clean maintainable styles, bespoke Vide Infra aesthetics (`#6D0E5A`), glassmorphic panels, and 60fps micro-animations without CSS runtime bloat. |
 | **Deterministic vs. Generative Boundary** | EvidencePack (`[E1]`–`[E9]`) + Automated Critic | LLMs are strictly forbidden from calculating metrics. The automated Critic rejects non-grounded claims and enforces a ±0.5% numerical tolerance. |
+
+---
+
+## 9. Instance Telemetry & Push-on-Wake Cloud Monitoring
+
+To achieve full infrastructure and container observability on free-tier PaaS containers (without OS-level SSH/NRPE agents or 24/7 external pull-scraping), Tangent implements a lightweight **Push-on-Wake** monitoring architecture:
+
+- **In-Process Resource Profiling (`libs/common/common/metrics.py`):** `ServiceMetricsTracker` collects process RSS memory (`memory_rss_mb` vs. 512 MB cap), CPU utilization (`cpu_percent`), request hits, 5xx error rates, and **Active-Window Availability (%)** via `psutil`.
+- **Automatic Request Instrumentation (`libs/common/common/middleware.py`):** `ServiceMetricsMiddleware` captures per-request latency and payload transfer bytes, syncing snapshots to Redis (`service:metrics:<id>`) on a 15-second throttle for the Observatory UI (`GET /api/v1/observatory/instances`).
+- **Push-on-Wake to Grafana Cloud (`libs/common/common/grafana_push.py`):** `GrafanaCloudPusher` ships snapshots via Influx Line Protocol (`/api/v1/push/influx/write`) on container startup and throttled active traffic (max once per 60 seconds). Grafana Cloud retains 14 days of time-series history and computes historical averages (`avg_over_time`) even while containers are idle. See [ADR 0004](adr/0004-instance-telemetry-and-grafana-push.md) and [`infra/monitoring/README.md`](../infra/monitoring/README.md).

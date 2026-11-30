@@ -110,11 +110,13 @@ In traditional "AI financial apps", LLMs hallucinate portfolio returns, invent S
 ### 2. Multi-LLM Tier with Live DevOps Observatory & MetaBot
 - **Live Model Leaderboard:** Profiles inference speed (p50 and p95 latency), token velocity, and dollar cost per 1,000 queries across Groq LPUs, Google TPUs, and Cloudflare Workers AI edge inference.
 - **MetaBot Dynamic DevOps Analyst:** An interactive AI observer with direct real-time access to Redis telemetry sorted sets, answering architectural and performance queries on model routing and infrastructure tradeoffs.
-- **Microservices Telemetry Sub-Dashboard:** Real-time health monitoring of the 6 deterministic microservices displaying strictly:
+- **Microservices Telemetry Sub-Dashboard:** Real-time health monitoring displaying:
   - **Status:** Live `Up` 🟢, `Starting` 🟡, or `Down` 🔴 status.
   - **Response Latency:** Sub-millisecond round-trip profiling.
   - **Request Hits:** Cumulative production request volume.
   - **Payload Transfer:** Network bytes transferred (`KB` / `MB`).
+  - **Hosted Instance Telemetry & Grafana Cloud Sync:** Process-level RSS memory (MB vs. 512 MB cap), CPU utilization (%), and Active-Window Availability (%) collected via `psutil` and synced to Redis (`GET /api/v1/observatory/instances`) alongside a 9-panel **Grafana Cloud** dashboard (`infra/monitoring/grafana/tangent-render-dashboard.json`).
+  - *Monitoring Workaround Note:* Because PaaS free-tier containers lack OS/NRPE agent access and spin down when idle, Tangent uses a **Push-on-Wake** pattern (`GrafanaCloudPusher` over Influx Line Protocol) that ships snapshots on startup and throttled active traffic—retaining 14-day historical averages in Grafana Cloud without continuous external polling.
   - Includes a manual **"Sync Metrics"** button and 30-second background polling.
 
 ### 3. Automated Daily Settlement Sync via Scheduled GitHub Actions
@@ -142,6 +144,7 @@ In traditional "AI financial apps", LLMs hallucinate portfolio returns, invent S
 | **Microservice Fleet** | 10 independent microservices | Monolithic FastAPI app | Monoliths couple LLM dependency bloat and memory footprint with math libraries. Decoupling isolates heavy scientific libraries (SciPy, Pandas) from LLM SDKs and allows independent scaling and failure isolation. |
 | **Market Data Caching** | 24h lazy cache + 7-benchmark scheduled sync | Batch sync all 74 assets via cron | Fetching 74 tickers sequentially via Yahoo Finance takes 70–100s, risking Render HTTP timeouts and IP rate limits (`429`). The 7 benchmark pillars sync post-close, while remaining assets load on-demand in <1ms once cached. |
 | **Telemetry Storage** | Scoped Redis Sorted Sets (`ZADD`) | Prometheus + Grafana stack | Prometheus/Grafana requires dedicated daemon instances, storage volumes, and high RAM. Redis sorted sets provide sub-millisecond p50/p95 latency queries with zero infrastructure overhead. |
+| **Instance & Infra Monitoring** | In-process `psutil` + Push-on-Wake to Grafana Cloud | Traditional Nagios (NRPE) / Prometheus pull scraping | Free-tier PaaS containers do not expose OS-level VM access for NRPE agents, and 24/7 pull scraping keeps containers awake indefinitely. Pushing `psutil` snapshots on wake/activity via Influx Line Protocol provides persistent 14-day history and historical averages with zero polling overhead. |
 | **Frontend Styling** | Vanilla CSS + Design System tokens | TailwindCSS | Tailwind utility soup creates visual clutter and rigid component abstraction. Custom Vanilla CSS with tokenized CSS variables enables rich Vide Infra design aesthetics (`#6D0E5A`), glassmorphism, and micro-animations with zero runtime bundle bloat. |
 | **LLM Tiering** | 3 specialized free-tier models (Groq, Gemini, Cloudflare) | Single commercial OpenAI/Anthropic API | Eliminates vendor lock-in, enables live comparative latency/cost benchmarking, and achieves 100% free-tier cloud deployment across providers. |
 

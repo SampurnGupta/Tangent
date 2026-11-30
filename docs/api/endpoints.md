@@ -130,6 +130,8 @@ Tangent implements a guest-first authentication model. Callers obtain a cryptogr
       }
     ]
     ```
+- `GET /api/v1/observatory/instances`:
+  - Returns live Redis-synced container instance telemetry (`memory_rss_mb`, `memory_pct`, `cpu_percent`, `active_availability_pct`, `response_latency_ms`, `request_hits`, `payload_transfer_kb`) across the hosted persona and observatory instances.
 - `POST /api/v1/observatory/metabot/chat`:
   - Consults MetaBot DevOps AI Analyst regarding system performance, latency distributions, and architecture.
 - `POST /api/v1/observatory/reset`:

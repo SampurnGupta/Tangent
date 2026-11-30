@@ -10,6 +10,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [2.2.0] - 2026-11-30
+
+### Added
+- **In-Process Container Instance Telemetry (`libs/common/common/metrics.py` & `middleware.py`)**:
+  - Extended `ServiceMetricsTracker` with `psutil` process telemetry (`memory_rss_mb`, `memory_limit_mb`, `memory_pct`, `cpu_percent`), `error_rate_pct`, and `active_availability_pct` (100% Active-Window Availability when zero 5xx errors occur).
+  - Added `ServiceMetricsMiddleware` to automatically capture request latency, 5xx errors, and payload transfer bytes across requests.
+- **Push-on-Wake Grafana Cloud Pipeline (`libs/common/common/grafana_push.py`)**:
+  - Implemented `GrafanaCloudPusher` using Grafana Cloud's Influx Line Protocol HTTP endpoint (`/api/v1/push/influx/write`) with throttled non-blocking pushes on container wake-up and active traffic.
+  - Designed as a lightweight monitoring workaround for free-tier PaaS containers without OS/NRPE access or continuous pull-scraping.
+- **Grafana Cloud Dashboard Blueprint (`infra/monitoring/`)**:
+  - Added 9-panel importable dashboard (`infra/monitoring/grafana/tangent-render-dashboard.json`) tracking Active-Window Availability, Memory RSS vs. 512 MB cap, CPU %, latency, payload transfer, and 14-day historical averages (`avg_over_time` / `last_over_time`).
+  - Added setup and alerting guide in `infra/monitoring/README.md`.
+- **Observatory Live Instance Sync (`GET /api/v1/observatory/instances`)**:
+  - Synced live container telemetry snapshots into Redis (`service:metrics:<id>`) and exposed them in Observatory's *Microservices* sub-dashboard (`ModelObservatory.tsx`).
+
+---
+
 ## [2.1.0] - 2026-10-28
 
 ### Added
