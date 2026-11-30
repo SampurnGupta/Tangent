@@ -21,6 +21,12 @@ services:
         sync: false
       - key: DEMO_MODE
         value: "false"
+      - key: GRAFANA_METRICS_URL
+        sync: false
+      - key: GRAFANA_USER_ID
+        sync: false
+      - key: GRAFANA_API_KEY
+        sync: false
 
   # 2. GrowthBot Persona Service (Groq Llama 3.3 70B)
   - type: web
@@ -40,6 +46,12 @@ services:
         sync: false
       - key: DEMO_MODE
         value: "false"
+      - key: GRAFANA_METRICS_URL
+        sync: false
+      - key: GRAFANA_USER_ID
+        sync: false
+      - key: GRAFANA_API_KEY
+        sync: false
 
   # 3. RiskBot Persona Service (Cloudflare Workers AI Llama 3.2 3B / Groq Fallback)
   - type: web
@@ -63,6 +75,12 @@ services:
         sync: false
       - key: DEMO_MODE
         value: "false"
+      - key: GRAFANA_METRICS_URL
+        sync: false
+      - key: GRAFANA_USER_ID
+        sync: false
+      - key: GRAFANA_API_KEY
+        sync: false
 
   # 4. LLM Observatory & MetaBot Service
   - type: web
@@ -84,3 +102,9 @@ services:
         sync: false
       - key: DEMO_MODE
         value: "false"
+      - key: GRAFANA_METRICS_URL
+        sync: false
+      - key: GRAFANA_USER_ID
+        sync: false
+      - key: GRAFANA_API_KEY
+        sync: false

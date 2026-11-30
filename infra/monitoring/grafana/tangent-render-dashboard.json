@@ -1,0 +1,297 @@
+{
+  "__inputs": [
+    {
+      "name": "DS_PROMETHEUS",
+      "label": "Grafana Cloud Prometheus",
+      "description": "Select your Grafana Cloud Prometheus/Mimir datasource",
+      "type": "datasource",
+      "pluginId": "prometheus",
+      "pluginName": "Prometheus"
+    }
+  ],
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": { "type": "grafana", "uid": "-- Grafana --" },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "description": "Tangent Render Free-Tier Microservices — Push-on-Wake Instance Telemetry, Historical Averages & Active-Window Availability",
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "decimals": 2,
+          "max": 100,
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "yellow", "value": 95 },
+              { "color": "green", "value": 99 }
+            ]
+          },
+          "unit": "percent"
+        }
+      },
+      "gridPos": { "h": 4, "w": 6, "x": 0, "y": 0 },
+      "id": 1,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }
+      },
+      "targets": [
+        {
+          "expr": "avg(last_over_time(tangent_instance_active_availability_pct[14d]))",
+          "legendFormat": "Active-Window Availability",
+          "refId": "A"
+        }
+      ],
+      "title": "Active-Window Availability (14d)",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "decimals": 0,
+          "unit": "short"
+        }
+      },
+      "gridPos": { "h": 4, "w": 6, "x": 6, "y": 0 },
+      "id": 2,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }
+      },
+      "targets": [
+        {
+          "expr": "sum(last_over_time(tangent_instance_requests_total[14d]))",
+          "legendFormat": "Total Requests",
+          "refId": "A"
+        }
+      ],
+      "title": "Total Active-Window Requests",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "decimals": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 350 },
+              { "color": "red", "value": 430 }
+            ]
+          },
+          "unit": "decmbytes"
+        }
+      },
+      "gridPos": { "h": 4, "w": 6, "x": 12, "y": 0 },
+      "id": 3,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }
+      },
+      "targets": [
+        {
+          "expr": "max(last_over_time(tangent_instance_memory_rss_mb[14d]))",
+          "legendFormat": "Peak RSS (MB)",
+          "refId": "A"
+        }
+      ],
+      "title": "Peak Container Memory (512 MB Cap)",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "decimals": 1,
+          "unit": "ms"
+        }
+      },
+      "gridPos": { "h": 4, "w": 6, "x": 18, "y": 0 },
+      "id": 4,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }
+      },
+      "targets": [
+        {
+          "expr": "avg(avg_over_time(tangent_instance_avg_latency_ms[14d]))",
+          "legendFormat": "Historical Avg Latency",
+          "refId": "A"
+        }
+      ],
+      "title": "14d Historical Avg Latency",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": {
+        "defaults": {
+          "custom": { "drawStyle": "line", "fillOpacity": 15, "lineWidth": 2, "spanNulls": true },
+          "unit": "decmbytes"
+        }
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 4 },
+      "id": 5,
+      "targets": [
+        {
+          "expr": "tangent_instance_memory_rss_mb",
+          "legendFormat": "{{service}} (RSS MB)",
+          "refId": "A"
+        }
+      ],
+      "title": "Container Memory RSS (MB) by Microservice",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": {
+        "defaults": {
+          "custom": { "drawStyle": "line", "fillOpacity": 15, "lineWidth": 2, "spanNulls": true },
+          "unit": "percent"
+        }
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 4 },
+      "id": 6,
+      "targets": [
+        {
+          "expr": "tangent_instance_cpu_percent",
+          "legendFormat": "{{service}} (CPU %)",
+          "refId": "A"
+        }
+      ],
+      "title": "Process CPU Utilization (%) by Microservice",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": {
+        "defaults": {
+          "custom": { "drawStyle": "line", "fillOpacity": 12, "lineWidth": 2, "spanNulls": true },
+          "unit": "ms"
+        }
+      },
+      "gridPos": { "h": 7, "w": 12, "x": 0, "y": 12 },
+      "id": 7,
+      "targets": [
+        {
+          "expr": "tangent_instance_avg_latency_ms",
+          "legendFormat": "{{service}} (Avg ms)",
+          "refId": "A"
+        }
+      ],
+      "title": "Response Latency (ms) Across Active Windows",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": {
+        "defaults": {
+          "custom": { "drawStyle": "line", "fillOpacity": 12, "lineWidth": 2, "spanNulls": true },
+          "unit": "kbytes"
+        }
+      },
+      "gridPos": { "h": 7, "w": 12, "x": 12, "y": 12 },
+      "id": 8,
+      "targets": [
+        {
+          "expr": "tangent_instance_payload_transfer_kb",
+          "legendFormat": "{{service}} (KB)",
+          "refId": "A"
+        }
+      ],
+      "title": "Cumulative Payload Transfer (KB) per Session",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": {
+        "defaults": { "decimals": 2 }
+      },
+      "gridPos": { "h": 7, "w": 24, "x": 0, "y": 19 },
+      "id": 9,
+      "targets": [
+        {
+          "expr": "last_over_time(tangent_instance_memory_rss_mb[14d])",
+          "format": "table",
+          "instant": true,
+          "legendFormat": "{{service}}",
+          "refId": "LastMemory"
+        },
+        {
+          "expr": "avg_over_time(tangent_instance_memory_rss_mb[14d])",
+          "format": "table",
+          "instant": true,
+          "legendFormat": "{{service}}",
+          "refId": "AvgMemory"
+        },
+        {
+          "expr": "avg_over_time(tangent_instance_cpu_percent[14d])",
+          "format": "table",
+          "instant": true,
+          "legendFormat": "{{service}}",
+          "refId": "AvgCPU"
+        },
+        {
+          "expr": "last_over_time(tangent_instance_active_availability_pct[14d])",
+          "format": "table",
+          "instant": true,
+          "legendFormat": "{{service}}",
+          "refId": "Availability"
+        }
+      ],
+      "title": "Last Awake Snapshot & 14-Day Historical Averages (Persists While Containers Sleep)",
+      "transformations": [
+        { "id": "seriesToColumns", "options": { "byField": "service" } }
+      ],
+      "type": "table"
+    }
+  ],
+  "refresh": "30s",
+  "schemaVersion": 39,
+  "tags": ["tangent", "render", "microservices", "observability"],
+  "templating": {
+    "list": [
+      {
+        "current": {},
+        "hide": 0,
+        "label": "Prometheus Datasource",
+        "name": "DS_PROMETHEUS",
+        "query": "prometheus",
+        "type": "datasource"
+      }
+    ]
+  },
+  "time": { "from": "now-24h", "to": "now" },
+  "title": "Tangent — Render Microservices Instance Observatory",
+  "uid": "tangent-render-observatory",
+  "version": 1
+}

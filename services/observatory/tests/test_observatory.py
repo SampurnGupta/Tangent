@@ -71,3 +71,23 @@ async def test_observatory_microservices_endpoint():
             assert "response_latency_ms" in svc
             assert "request_hits" in svc
             assert "payload_transfer_kb" in svc
+
+
+@pytest.mark.asyncio
+async def test_observatory_hosted_instances_endpoint():
+    """Verify instances endpoint returns telemetry for the 4 hosted Render microservices."""
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        resp = await client.get("/api/v1/observatory/instances")
+        assert resp.status_code == 200
+        data = resp.json()
+        assert isinstance(data, list)
+        assert len(data) == 4
+        instance_ids = [inst["id"] for inst in data]
+        for expected in ["persona-macro", "persona-growth", "persona-risk", "observatory"]:
+            assert expected in instance_ids
+        for inst in data:
+            assert inst["status"] in ["Up", "Starting", "Down"]
+            assert "memory_rss_mb" in inst
+            assert "cpu_percent" in inst
+            assert "active_availability_pct" in inst

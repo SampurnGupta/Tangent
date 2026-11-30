@@ -4,8 +4,10 @@ from contextlib import asynccontextmanager
 from typing import Any, AsyncGenerator
 
 from common.config import BaseAppSettings
+from common.grafana_push import GrafanaCloudPusher
 from common.logging import get_logger, setup_logging
-from common.middleware import RequestIdMiddleware
+from common.metrics import ServiceMetricsTracker
+from common.middleware import RequestIdMiddleware, ServiceMetricsMiddleware
 from common.redis_client import get_redis_client
 from fastapi import FastAPI, status
 from fastapi.middleware.cors import CORSMiddleware
@@ -52,6 +54,8 @@ class TelemetryRecordRequest(BaseModel):
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     logger.info("Observatory service starting up")
+    if hasattr(app.state, "grafana_pusher") and hasattr(app.state, "metrics"):
+        app.state.grafana_pusher.schedule_push(app.state.metrics.get_summary(), force=True)
     yield
     logger.info("Observatory service shutting down")
 
@@ -76,6 +80,17 @@ def create_app() -> FastAPI:
     redis_c = get_redis_client()
     observatory = ObservatoryService(redis_client=redis_c)
     metabot = MetaBotEngine(observatory=observatory)
+    metrics = ServiceMetricsTracker(settings.service_name)
+    grafana_pusher = GrafanaCloudPusher(app_env=settings.app_env)
+    app.state.metrics = metrics
+    app.state.grafana_pusher = grafana_pusher
+    app.add_middleware(
+        ServiceMetricsMiddleware,
+        tracker=metrics,
+        pusher=grafana_pusher,
+        redis_client=redis_c,
+        service_id="observatory",
+    )
 
     @app.get("/health", status_code=status.HTTP_200_OK, tags=["monitoring"])
     async def health() -> dict[str, str]:
@@ -84,14 +99,14 @@ def create_app() -> FastAPI:
     @app.get("/metrics", tags=["monitoring"])
     @app.get("/api/v1/observatory/metrics", tags=["observatory"])
     async def get_metrics() -> dict[str, Any]:
-        """Fetch raw model telemetry metrics and leaderboard from Redis."""
+        """Fetch raw model telemetry metrics, leaderboard, and instance resource stats."""
         raw = await observatory.get_raw_metrics()
         board = await observatory.get_leaderboard()
         total_calls = sum(item.get("call_count", 0) for item in board)
         total_cost = sum(item.get("total_cost_usd", 0.0) for item in board)
+        instance_summary = metrics.get_summary()
         return {
-            "service": "tangent-observatory",
-            "status": "healthy",
+            **instance_summary,
             "monitored_models_count": len(board),
             "total_inferences": total_calls,
             "total_cost_usd": round(total_cost, 6),
@@ -108,6 +123,11 @@ def create_app() -> FastAPI:
     async def get_microservices() -> list[dict[str, Any]]:
         """Fetch real-time metrics for the 6 deterministic core microservices."""
         return await observatory.get_microservices_metrics()
+
+    @app.get("/api/v1/observatory/instances", tags=["observatory"])
+    async def get_hosted_instances() -> list[dict[str, Any]]:
+        """Fetch live instance telemetry (CPU, RAM, availability) for the 4 hosted Render services."""
+        return await observatory.get_hosted_instances_metrics()
 
     @app.post("/api/v1/observatory/telemetry", tags=["observatory"])
     async def record_telemetry(req: TelemetryRecordRequest) -> dict[str, str]:

@@ -176,6 +176,98 @@ class ObservatoryService:
             )
         return services
 
+    async def get_hosted_instances_metrics(self) -> list[dict[str, Any]]:
+        """Return live instance telemetry for the 4 hosted Render microservices from Redis."""
+        instances = []
+        for inst in HOSTED_RENDER_INSTANCES:
+            raw = None
+            try:
+                raw = await self.redis_client.get_service_metrics(inst["id"])
+            except Exception:
+                raw = None
+
+            if raw:
+                latency = round(float(raw.get("avg_latency_ms", 0.0)), 1)
+                status = "Starting" if latency > 2500 else "Up"
+                instances.append(
+                    {
+                        "id": inst["id"],
+                        "name": inst["name"],
+                        "provider": inst["provider"],
+                        "status": status,
+                        "memory_rss_mb": round(float(raw.get("memory_rss_mb", 0.0)), 1),
+                        "memory_limit_mb": round(float(raw.get("memory_limit_mb", 512.0)), 1),
+                        "memory_pct": round(float(raw.get("memory_pct", 0.0)), 1),
+                        "cpu_percent": round(float(raw.get("cpu_percent", 0.0)), 1),
+                        "active_availability_pct": round(
+                            float(raw.get("active_availability_pct", 100.0)), 2
+                        ),
+                        "response_latency_ms": latency,
+                        "request_hits": int(raw.get("requests_total", 0)),
+                        "payload_transfer_kb": round(float(raw.get("payload_transfer_kb", 0.0)), 1),
+                        "uptime_seconds": round(float(raw.get("uptime_seconds", 0.0)), 1),
+                        "last_seen_utc": raw.get("timestamp_utc"),
+                        "telemetry_source": "live_redis",
+                    }
+                )
+            else:
+                instances.append(
+                    {
+                        "id": inst["id"],
+                        "name": inst["name"],
+                        "provider": inst["provider"],
+                        "status": "Starting",
+                        "memory_rss_mb": inst["baseline_memory_mb"],
+                        "memory_limit_mb": 512.0,
+                        "memory_pct": round((inst["baseline_memory_mb"] / 512.0) * 100.0, 1),
+                        "cpu_percent": inst["baseline_cpu_pct"],
+                        "active_availability_pct": 100.0,
+                        "response_latency_ms": inst["baseline_latency_ms"],
+                        "request_hits": 0,
+                        "payload_transfer_kb": 0.0,
+                        "uptime_seconds": 0.0,
+                        "last_seen_utc": None,
+                        "telemetry_source": "awaiting_wakeup",
+                    }
+                )
+        return instances
+
+
+HOSTED_RENDER_INSTANCES: list[dict[str, Any]] = [
+    {
+        "id": "persona-macro",
+        "name": "MacroBot (Gemini 2.0 Flash)",
+        "provider": "Render Free (Oregon)",
+        "baseline_memory_mb": 138.0,
+        "baseline_cpu_pct": 2.1,
+        "baseline_latency_ms": 320.0,
+    },
+    {
+        "id": "persona-growth",
+        "name": "GrowthBot (Groq Llama 3.3 70B)",
+        "provider": "Render Free (Oregon)",
+        "baseline_memory_mb": 142.0,
+        "baseline_cpu_pct": 1.8,
+        "baseline_latency_ms": 210.0,
+    },
+    {
+        "id": "persona-risk",
+        "name": "RiskBot (Cloudflare Llama 3.2 3B)",
+        "provider": "Render Free (Oregon)",
+        "baseline_memory_mb": 134.0,
+        "baseline_cpu_pct": 1.6,
+        "baseline_latency_ms": 235.0,
+    },
+    {
+        "id": "observatory",
+        "name": "Observatory & MetaBot",
+        "provider": "Render Free (Oregon)",
+        "baseline_memory_mb": 146.0,
+        "baseline_cpu_pct": 2.4,
+        "baseline_latency_ms": 48.0,
+    },
+]
+
 
 CORE_MICROSERVICES: list[dict[str, Any]] = [
     {

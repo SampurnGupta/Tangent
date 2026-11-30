@@ -4,9 +4,10 @@ from contextlib import asynccontextmanager
 from typing import Any, AsyncGenerator
 
 from common.config import BaseAppSettings
+from common.grafana_push import GrafanaCloudPusher
 from common.logging import get_logger, setup_logging
 from common.metrics import ServiceMetricsTracker
-from common.middleware import RequestIdMiddleware
+from common.middleware import RequestIdMiddleware, ServiceMetricsMiddleware
 from common.redis_client import get_redis_client
 from contracts.agent import PersonaChatRequest, PersonaChatResponse
 from fastapi import FastAPI, Path, status
@@ -27,6 +28,8 @@ logger = get_logger(settings.service_name)
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     logger.info("MacroBot service starting up (Model: %s)", MODEL_NAME)
+    if hasattr(app.state, "grafana_pusher") and hasattr(app.state, "metrics"):
+        app.state.grafana_pusher.schedule_push(app.state.metrics.get_summary(), force=True)
     yield
     logger.info("MacroBot service shutting down")
 
@@ -57,6 +60,16 @@ def create_app() -> FastAPI:
     )
     redis_client = get_redis_client()
     metrics = ServiceMetricsTracker(settings.service_name)
+    grafana_pusher = GrafanaCloudPusher(app_env=settings.app_env)
+    app.state.metrics = metrics
+    app.state.grafana_pusher = grafana_pusher
+    app.add_middleware(
+        ServiceMetricsMiddleware,
+        tracker=metrics,
+        pusher=grafana_pusher,
+        redis_client=redis_client,
+        service_id="persona-macro",
+    )
     metrics.set_custom_metric("persona", PERSONA_NAME)
     metrics.set_custom_metric("model", MODEL_NAME)
     metrics.set_custom_metric("provider", "Google TPU")

@@ -9,6 +9,8 @@ import {
   OBSERVATORY_BASE_URL,
   fetchMicroserviceMetrics,
   MicroserviceMetricItem,
+  fetchHostedInstanceMetrics,
+  HostedInstanceMetricItem,
 } from "@/lib/api";
 import { MetaBotChat } from "./MetaBotChat";
 import {
@@ -30,6 +32,7 @@ import {
 export function ModelObservatory() {
   const [leaderboard, setLeaderboard] = useState<ModelLeaderboardItem[]>([]);
   const [microservices, setMicroservices] = useState<MicroserviceMetricItem[]>([]);
+  const [hostedInstances, setHostedInstances] = useState<HostedInstanceMetricItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [clearing, setClearing] = useState(false);
   const [syncingMicroservices, setSyncingMicroservices] = useState(false);
@@ -38,20 +41,26 @@ export function ModelObservatory() {
 
   const loadData = async () => {
     setLoading(true);
-    const [boardData, msData] = await Promise.all([
+    const [boardData, msData, instData] = await Promise.all([
       fetchObservatoryLeaderboard(),
       fetchMicroserviceMetrics(),
+      fetchHostedInstanceMetrics(),
     ]);
     setLeaderboard(boardData);
     setMicroservices(msData);
+    setHostedInstances(instData);
     setLastRefreshed(new Date());
     setLoading(false);
   };
 
   const handleSyncMicroservices = async () => {
     setSyncingMicroservices(true);
-    const data = await fetchMicroserviceMetrics();
-    setMicroservices(data);
+    const [msData, instData] = await Promise.all([
+      fetchMicroserviceMetrics(),
+      fetchHostedInstanceMetrics(),
+    ]);
+    setMicroservices(msData);
+    setHostedInstances(instData);
     setLastRefreshed(new Date());
     setSyncingMicroservices(false);
   };
@@ -525,6 +534,86 @@ export function ModelObservatory() {
                         {svc.payload_transfer_kb >= 1024
                           ? `${(svc.payload_transfer_kb / 1024).toFixed(2)} MB`
                           : `${svc.payload_transfer_kb.toFixed(1)} KB`}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* Hosted Render Instances (Live Container Telemetry) */}
+        <div className="rounded-2xl bg-[#FFFFFF] border border-[#CDCECF] overflow-hidden shadow-xs">
+          <div className="px-6 py-4 border-b border-[#CDCECF] bg-[#F8F9FA] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-2">
+                <Cpu className="w-4 h-4 text-[#6D0E5A]" />
+                <h3 className="text-sm font-bold text-[#191B1D]">Hosted Render Instances (Live Telemetry)</h3>
+                <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-[#F7EBF4] text-[#6D0E5A] border border-[#6D0E5A]/30">
+                  {hostedInstances.length} Live Containers
+                </span>
+              </div>
+              <p className="text-xs text-[#5A5D61] mt-0.5">
+                Process RSS memory (512 MB cap), CPU utilization, and active-window availability synced via Redis &amp; Grafana Cloud
+              </p>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm text-[#191B1D]">
+              <thead className="bg-[#FFFFFF] text-xs text-[#5A5D61] uppercase font-mono tracking-wider border-b border-[#CDCECF]">
+                <tr>
+                  <th className="py-3.5 px-6 font-bold">Instance</th>
+                  <th className="py-3.5 px-6 font-bold">Status</th>
+                  <th className="py-3.5 px-6 font-bold">Memory (RSS)</th>
+                  <th className="py-3.5 px-6 font-bold">CPU</th>
+                  <th className="py-3.5 px-6 font-bold">Active Availability</th>
+                  <th className="py-3.5 px-6 font-bold">Latency / Hits</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#CDCECF] font-mono">
+                {hostedInstances.map((inst) => {
+                  const statusBadge =
+                    inst.status === "Up"
+                      ? "bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]"
+                      : inst.status === "Starting"
+                      ? "bg-[#FFFBEB] text-[#92400E] border-[#FDE68A]"
+                      : "bg-[#FEF2F2] text-[#991B1B] border-[#FECACA]";
+                  const statusDot =
+                    inst.status === "Up"
+                      ? "bg-[#10B981]"
+                      : inst.status === "Starting"
+                      ? "bg-[#F59E0B]"
+                      : "bg-[#EF4444]";
+
+                  return (
+                    <tr key={inst.id} className="hover:bg-[#F8F9FA] transition-colors">
+                      <td className="py-3.5 px-6">
+                        <div className="font-bold text-[#191B1D]">{inst.name}</div>
+                        <span className="text-xs text-[#5A5D61] font-sans block mt-0.5">
+                          {inst.provider} · {inst.telemetry_source === "live_redis" ? "Live Redis Sync" : "Awaiting Wakeup"}
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-6">
+                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border ${statusBadge}`}>
+                          <span className={`w-2 h-2 rounded-full ${statusDot}`} />
+                          {inst.status}
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-6">
+                        <span className="font-bold text-[#191B1D]">{inst.memory_rss_mb.toFixed(1)} MB</span>
+                        <span className="text-xs text-[#5A5D61] ml-1">({inst.memory_pct.toFixed(1)}%)</span>
+                      </td>
+                      <td className="py-3.5 px-6 font-bold text-[#191B1D]">
+                        {inst.cpu_percent.toFixed(1)}%
+                      </td>
+                      <td className="py-3.5 px-6 font-bold text-[#065F46]">
+                        {inst.active_availability_pct.toFixed(2)}%
+                      </td>
+                      <td className="py-3.5 px-6 text-[#5A5D61]">
+                        <span className="font-bold text-[#191B1D]">{inst.response_latency_ms.toFixed(1)} ms</span>
+                        <span className="text-xs ml-1.5">· {inst.request_hits} hits</span>
                       </td>
                     </tr>
                   );
